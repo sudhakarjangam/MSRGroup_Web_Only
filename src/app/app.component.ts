@@ -116,6 +116,7 @@ import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, 
       <div class="site-header-main">
         <nav class="main-nav" aria-label="Main navigation">
           <a routerLink="/" fragment="collections" routerLinkActive="active" [routerLinkActiveOptions]="linkMatchOptions">Home</a> <!-- <a routerLink="/" fragment="products" routerLinkActive="active" [routerLinkActiveOptions]="linkMatchOptions">Shop all</a> -->
+          <a routerLink="/contact" routerLinkActive="active" [routerLinkActiveOptions]="linkMatchOptions">Contact</a>
           @for (category of categories.slice(0, 5); track category.id) {
             <a routerLink="/search" [queryParams]="{q: category.name}" routerLinkActive="active" [attr.aria-label]="'Shop ' + category.name">{{category.name}}</a>
           }
@@ -125,8 +126,8 @@ import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, 
     <main><router-outlet /></main>
     <footer class="site-footer">
       <div class="footer-main">
-        <div class="footer-brand"><a class="brand-lockup" routerLink="/"><img src="/images/MSRLogo.jpeg" alt="MSR Wears logo" width="120px" height="80px" /></a><p>Beautiful textiles. Thoughtful finds.<br>Pieces to make your own.</p></div>
-        <div class="footer-column"><b>EXPLORE</b><a routerLink="/" fragment="collections">Home</a><a routerLink="/cart">Shopping cart</a></div>
+        <div class="footer-brand"><a class="brand-lockup" routerLink="/"><img src="/images/MSRLogo.jpeg" alt="MSR Wears logo" width="120px" height="80px" /></a><p>Address: 32-5-2, F.No. 303<br>Sivaram Towers <br> Prajashakthi Nagar, Vijayawada - 520010<br> Andhra Pradesh, India</p><p>phone: 9959197580, 9948843878, 9030004272</p><p>email: business@msrwears.in</p></div>
+        <div class="footer-column"><b>EXPLORE</b><a routerLink="/" fragment="collections">Home</a><a routerLink="/cart">Shopping cart</a><a routerLink="/terms">Terms &amp; Conditions</a></div>
         <div class="footer-column"><b>YOUR ACCOUNT</b><a routerLink="/login">Sign in</a><a routerLink="/register">Create account</a><a routerLink="/orders">Order history</a></div>
         <div class="footer-note"><span>MADE FOR THE MOMENTS THAT MATTER</span><h3>Find your<br><em>everyday beautiful.</em></h3></div>
       </div>

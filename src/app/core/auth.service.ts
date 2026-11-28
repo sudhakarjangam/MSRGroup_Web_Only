@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, finalize, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AuthResponse, User } from './models';
+import { AuthResponse, RegistrationStartResponse, User } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -21,11 +21,12 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${this.base}/login`, { identifier, password }, { withCredentials: true })
       .pipe(tap(x => this.accept(x)));
   }
-  requestRegistrationOtp(details: { email: string; mobileNumber: string; displayName: string; password: string }): Observable<void> {
-    return this.http.post<void>(`${this.base}/register/request-otp`, details, { withCredentials: true });
+  register(details: { email: string; mobileNumber: string; displayName: string; password: string; acceptTerms: boolean }): Observable<RegistrationStartResponse> {
+    return this.http.post<RegistrationStartResponse>(`${this.base}/register`, details, { withCredentials: true })
+      .pipe(tap(response => this.accept(response.auth)));
   }
-  verifyRegistrationOtp(mobileNumber: string, otp: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.base}/register/verify-otp`, { mobileNumber, otp }, { withCredentials: true })
+  verifyRegistrationOtp(mobileNumber: string, email: string, otp: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.base}/register/verify-otp`, { mobileNumber, email, otp }, { withCredentials: true })
       .pipe(tap(x => this.accept(x)));
   }
   requestPasswordReset(identifier: string): Observable<{ challengeId: string; message: string }> {

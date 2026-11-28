@@ -14,9 +14,13 @@ import { OrdersComponent } from './pages/orders.component';
 import { AdminOrdersComponent } from './pages/admin-orders.component';
 import { ProductDetailsComponent } from './pages/product-details.component';
 import { SearchResultsComponent } from './pages/search-results.component';
+import { ContactComponent } from './pages/contact.component';
+import { TermsComponent } from './pages/terms.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
+  { path: 'contact', component: ContactComponent },
+  { path: 'terms', component: TermsComponent },
   { path: 'search', component: SearchResultsComponent },
   { path: 'products/:id', component: ProductDetailsComponent },
   { path: 'login', component: LoginComponent },

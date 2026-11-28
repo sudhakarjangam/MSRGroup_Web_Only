@@ -1,5 +1,6 @@
 export interface User { id: string; email: string | null; mobileNumber: string | null; displayName: string; role: 'Admin' | 'Customer'; }
 export interface AuthResponse { accessToken: string; user: User; }
+export interface RegistrationStartResponse { requiresEmailVerification: boolean; message: string; auth: AuthResponse; }
 export interface ProductSizeVariant { id?: string; size: string; stockQuantity: number; price?: number | null; discountPercentage?: number | null; discountFrom?: string | null; discountTo?: string | null; finalCost?: number; }
 export interface Product { id: string; name: string; slug: string; sku: string; description: string; price: number; finalCost: number; discountPercentage?: number | null; discountFrom?: string | null; discountTo?: string | null; stockQuantity: number; sizeVariants: ProductSizeVariant[]; categoryId: string; categoryName: string; imageUrl?: string | null; imageUrls: string[]; isActive: boolean; }
 export interface Category { id: string; name: string; slug: string; description?: string | null; isActive: boolean; }

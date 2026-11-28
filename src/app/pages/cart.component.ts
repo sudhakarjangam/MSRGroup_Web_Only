@@ -4,14 +4,17 @@ import { RouterLink } from '@angular/router';
 import { StoreService } from '../core/store.service';
 import { Cart } from '../core/models';
 
-@Component({ standalone: true, imports: [CurrencyPipe, RouterLink], template: `
+@Component({ standalone: true, imports: [CurrencyPipe, RouterLink], styles: [`
+  .cart-product-link { font-weight: 600; }
+  .cart-product-link:hover { color: var(--wine); text-decoration: underline; text-underline-offset: 3px; }
+`], template: `
 <div class="container">
 <h1>Your shopping cart</h1>
 @if (cart(); as c) {
   @if (c.items.length) {
     <div class="cart-layout"><div class="panel">
       @for (item of c.items; track item.productId + item.sizeVariantId) {
-        <div class="cart-row"><div class="cart-info"><strong>{{ item.name }} · {{item.size}}</strong><span class="muted">{{ item.unitPrice | currency:'INR' }} each · {{ item.availableStock }} available</span></div>
+        <div class="cart-row"><div class="cart-info"><a class="cart-product-link" [routerLink]="['/products', item.productId]">{{ item.name }} · {{item.size}}</a><span class="muted">{{ item.unitPrice | currency:'INR' }} each · {{ item.availableStock }} available</span></div>
           <input class="qty" type="number" min="1" [max]="item.availableStock" [value]="item.quantity" (change)="update(item.productId, item.sizeVariantId, $any($event.target).value)">
           <strong>{{ item.lineTotal | currency:'INR' }}</strong><button class="danger ghost" (click)="remove(item.productId, item.sizeVariantId)">Remove</button></div>
       }
