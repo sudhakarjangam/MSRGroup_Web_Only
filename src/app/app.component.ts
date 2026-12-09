@@ -76,7 +76,7 @@ import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, 
         <a class="search-brand" routerLink="/" aria-label="MyStore home"><img src="/images/MSRLogo.jpeg" alt="MSR Wears logo" width="90" height="60" /></a>
         <div class="home-search-control">
           <div class="home-search-box">
-            <label><span>⌕</span><input [ngModel]="homeSearch.query()" (ngModelChange)="onSearchChange($event)" (focus)="suggestionsOpen = homeSearch.query().trim().length >= 3" (keydown.enter)="searchProducts()" (keydown.escape)="closeSuggestions()" placeholder="Search products and collections" aria-label="Search products and collections" aria-autocomplete="list" [attr.aria-expanded]="suggestionsOpen"></label>
+            <label><span>⌕</span><input [ngModel]="homeSearch.query()" (ngModelChange)="onSearchChange($event)" (focus)="suggestionsOpen = homeSearch.query().trim().length >= 3" (keydown.enter)="searchProducts()" (keydown.escape)="closeSuggestions()" placeholder="Search products by keyword" aria-label="Search products by keyword" aria-autocomplete="list" [attr.aria-expanded]="suggestionsOpen"></label>
             <button type="button" class="search-submit" (click)="searchProducts()">Search</button>
           </div>
           @if (suggestionsOpen && homeSearch.query().trim().length >= 3) {
@@ -88,7 +88,7 @@ import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, 
               } @empty {
                 @if (suggestionsLoading) { <p>Searching…</p> }
                 @else if (suggestionsError) { <p class="error">Suggestions could not be loaded. Try again.</p> }
-                @else { <p>No matching products or collections.</p> }
+                @else { <p>No matching products.</p> }
               }
             </div>
           }
@@ -117,8 +117,8 @@ import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, 
         <nav class="main-nav" aria-label="Main navigation">
           <a routerLink="/" fragment="collections" routerLinkActive="active" [routerLinkActiveOptions]="linkMatchOptions">Home</a> <!-- <a routerLink="/" fragment="products" routerLinkActive="active" [routerLinkActiveOptions]="linkMatchOptions">Shop all</a> -->
           <a routerLink="/contact" routerLinkActive="active" [routerLinkActiveOptions]="linkMatchOptions">Contact</a>
-          @for (category of categories.slice(0, 5); track category.id) {
-            <a routerLink="/search" [queryParams]="{q: category.name}" routerLinkActive="active" [attr.aria-label]="'Shop ' + category.name">{{category.name}}</a>
+          @for (category of menuCategories; track category.id) {
+            <a routerLink="/search" [queryParams]="{categoryId: category.id, categoryName: category.name}" routerLinkActive="active" [attr.aria-label]="'Shop ' + category.name">{{category.name}}</a>
           }
         </nav>
       </div>
@@ -127,7 +127,7 @@ import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, 
     <footer class="site-footer">
       <div class="footer-main">
         <div class="footer-brand"><a class="brand-lockup" routerLink="/"><img src="/images/MSRLogo.jpeg" alt="MSR Wears logo" width="120px" height="80px" /></a><p>Address: 32-5-2, F.No. 303<br>Sivaram Towers <br> Prajashakthi Nagar, Vijayawada - 520010<br> Andhra Pradesh, India</p><p>phone: 9959197580, 9948843878, 9030004272</p><p>email: business@msrwears.in</p></div>
-        <div class="footer-column"><b>EXPLORE</b><a routerLink="/" fragment="collections">Home</a><a routerLink="/cart">Shopping cart</a><a routerLink="/terms">Terms &amp; Conditions</a></div>
+        <div class="footer-column"><b>EXPLORE</b><a routerLink="/" fragment="collections">Home</a><a routerLink="/about">About us</a><a routerLink="/cart">Shopping cart</a><a routerLink="/refund-policy">Refund policy</a><a routerLink="/terms">Terms &amp; Conditions</a></div>
         <div class="footer-column"><b>YOUR ACCOUNT</b><a routerLink="/login">Sign in</a><a routerLink="/register">Create account</a><a routerLink="/orders">Order history</a></div>
         <div class="footer-note"><span>MADE FOR THE MOMENTS THAT MATTER</span><h3>Find your<br><em>everyday beautiful.</em></h3></div>
       </div>
@@ -144,6 +144,7 @@ export class AppComponent implements OnInit, OnDestroy {
   suggestionsError = false;
   accountMenuOpen = false;
   categories: Category[] = [];
+  get menuCategories() { return this.categories.filter(category => category.showInMenu); }
   private readonly searchQueries = new Subject<string>();
   private readonly subscriptions = new Subscription();
 
@@ -180,15 +181,7 @@ export class AppComponent implements OnInit, OnDestroy {
           return;
         }
         this.suggestionsError = false;
-        const normalizedQuery = result.query.toLocaleLowerCase();
-        const collectionSuggestions = this.categories
-          .filter(category => category.name.toLocaleLowerCase().includes(normalizedQuery))
-          .slice(0, 5)
-          .map(category => HomeSearchService.collectionSuggestion(category));
-        this.suggestions = [
-          ...collectionSuggestions,
-          ...result.products.map(product => HomeSearchService.productSuggestion(product))
-        ];
+        this.suggestions = result.products.map(product => HomeSearchService.productSuggestion(product));
         this.suggestionsLoading = false;
       },
       error: () => {
@@ -223,15 +216,9 @@ export class AppComponent implements OnInit, OnDestroy {
 
   selectSuggestion(suggestion: SearchSuggestion) {
     this.suggestionsOpen = false;
-    const query = suggestion.kind === 'product' ? suggestion.label : '';
+    const query = suggestion.label;
     this.homeSearch.setQuery(query);
-    this.router.navigate(['/search'], {
-      queryParams: {
-        q: query || null,
-        categoryId: suggestion.kind === 'collection' ? suggestion.id : null,
-        categoryName: suggestion.kind === 'collection' ? suggestion.label : null
-      }
-    });
+    this.router.navigate(['/search'], { queryParams: { q: query } });
   }
 
   searchProducts() {

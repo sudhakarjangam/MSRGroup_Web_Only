@@ -2,7 +2,11 @@ import { firstValueFrom } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
-import { Cart, Category, Dashboard, Product, CheckoutAddress, Order, RazorpayCheckout } from './models';
+import { Cart, Category, Dashboard, Keyword, Product, ProductReviewsPage, ProductReview, ProductSizeVariant, CheckoutAddress, Order, RazorpayCheckout } from './models';
+
+type ProductWrite = Omit<Partial<Product>, 'sizeVariants'> & {
+  sizeVariants?: Array<Partial<ProductSizeVariant> & { keywordIds?: string[] }>;
+};
 
 @Injectable({ providedIn: 'root' })
 export class StoreService {
@@ -10,9 +14,15 @@ export class StoreService {
   constructor(private http: HttpClient) {}
   products(search = '', categoryId = '', pageSize = 100, page = 1) { const params: Record<string, string> = { pageSize: String(pageSize), page: String(page) }; if (search) params['search'] = search; if (categoryId) params['categoryId'] = categoryId; return this.http.get<{items: Product[]; total: number}>(`${this.api}/products`, { params }); }
   product(id: string) { return this.http.get<Product>(`${this.api}/products/${id}`); }
+  productReviews(id: string, page = 1, pageSize = 5) { return this.http.get<ProductReviewsPage>(`${this.api}/products/${id}/reviews`, { params: { page: String(page), pageSize: String(pageSize) } }); }
+  saveProductReview(id: string, review: { rating: number; comment: string }) { return this.http.put<ProductReview>(`${this.api}/products/${id}/reviews/mine`, review); }
+  keywords() { return this.http.get<Keyword[]>(`${this.api}/keywords`); }
+  createKeyword(name: string) { return this.http.post<Keyword>(`${this.api}/keywords`, { name }); }
+  deleteKeyword(id: string) { return this.http.delete<void>(`${this.api}/keywords/${id}`); }
   categories() { return this.http.get<Category[]>(`${this.api}/categories`); }
-  createProduct(data: Partial<Product>) { return this.http.post<Product>(`${this.api}/products`, data); }
-  updateProduct(id: string, data: Partial<Product>) { return this.http.put<Product>(`${this.api}/products/${id}`, data); }
+  adminCategories() { return this.http.get<Category[]>(`${this.api}/categories/admin`); }
+  createProduct(data: ProductWrite) { return this.http.post<Product>(`${this.api}/products`, data); }
+  updateProduct(id: string, data: ProductWrite) { return this.http.put<Product>(`${this.api}/products/${id}`, data); }
   deleteProduct(id: string) { return this.http.delete<void>(`${this.api}/products/${id}`); }
   createCategory(data: Partial<Category>) { return this.http.post<Category>(`${this.api}/categories`, data); }
   updateCategory(id: string, data: Partial<Category>) { return this.http.put<Category>(`${this.api}/categories/${id}`, data); }
@@ -24,6 +34,9 @@ export class StoreService {
   removeFromCart(productId: string, sizeVariantId: string) { return this.http.delete<Cart>(`${this.api}/cart/items/${productId}/${sizeVariantId}`); }
   createRazorpayCheckout(data: CheckoutAddress) { return this.http.post<RazorpayCheckout>(`${this.api}/checkout/razorpay`, data); }
   createCodOrder(data: CheckoutAddress) { return this.http.post<Order>(`${this.api}/checkout/cod`, data); }
+  savedDeliveryAddress() { return this.http.get<CheckoutAddress | null>(`${this.api}/account/delivery-address`); }
+  saveDeliveryAddress(data: CheckoutAddress) { return this.http.put<CheckoutAddress>(`${this.api}/account/delivery-address`, data); }
+  deleteSavedDeliveryAddress() { return this.http.delete<void>(`${this.api}/account/delivery-address`); }
   verifyRazorpay(data: { orderId: string; razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string }) {
     return this.http.post<{ message: string; orderId: string; orderNumber?: string }>(`${this.api}/payments/razorpay/verify`, data);
   }

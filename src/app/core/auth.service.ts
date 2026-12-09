@@ -17,11 +17,11 @@ export class AuthService {
   get isAdmin(): boolean { return this.currentUser()?.role === 'Admin'; }
   get isAuthenticated(): boolean { return !!this.accessToken; }
 
-  login(identifier: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.base}/login`, { identifier, password }, { withCredentials: true })
+  login(identifier: string, password: string, captchaChallengeId: string, captchaAnswer: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.base}/login`, { identifier, password, captchaChallengeId, captchaAnswer }, { withCredentials: true })
       .pipe(tap(x => this.accept(x)));
   }
-  register(details: { email: string; mobileNumber: string; displayName: string; password: string; acceptTerms: boolean }): Observable<RegistrationStartResponse> {
+  register(details: { email: string; mobileNumber: string; displayName: string; password: string; acceptTerms: boolean; captchaChallengeId: string; captchaAnswer: string }): Observable<RegistrationStartResponse> {
     return this.http.post<RegistrationStartResponse>(`${this.base}/register`, details, { withCredentials: true })
       .pipe(tap(response => this.accept(response.auth)));
   }

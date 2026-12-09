@@ -8,6 +8,7 @@ import { ResetPasswordComponent } from './pages/reset-password.component';
 import { CartComponent } from './pages/cart.component';
 import { AdminDashboardComponent } from './pages/admin-dashboard.component';
 import { AdminProductsComponent } from './pages/admin-products.component';
+import { AdminKeywordsComponent } from './pages/admin-keywords.component';
 import { AdminCategoriesComponent } from './pages/admin-categories.component';
 import { CheckoutComponent } from './pages/checkout.component';
 import { OrdersComponent } from './pages/orders.component';
@@ -16,10 +17,14 @@ import { ProductDetailsComponent } from './pages/product-details.component';
 import { SearchResultsComponent } from './pages/search-results.component';
 import { ContactComponent } from './pages/contact.component';
 import { TermsComponent } from './pages/terms.component';
+import { AboutComponent } from './pages/about.component';
+import { RefundPolicyComponent } from './pages/refund-policy.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
+  { path: 'about', component: AboutComponent },
   { path: 'contact', component: ContactComponent },
+  { path: 'refund-policy', component: RefundPolicyComponent },
   { path: 'terms', component: TermsComponent },
   { path: 'search', component: SearchResultsComponent },
   { path: 'products/:id', component: ProductDetailsComponent },
@@ -32,6 +37,7 @@ export const routes: Routes = [
   { path: 'orders', component: OrdersComponent, canActivate: [authGuard] },
   { path: 'admin', component: AdminDashboardComponent, canActivate: [adminGuard] },
   { path: 'admin/products', component: AdminProductsComponent, canActivate: [adminGuard] },
+  { path: 'admin/keywords', component: AdminKeywordsComponent, canActivate: [adminGuard] },
   { path: 'admin/categories', component: AdminCategoriesComponent, canActivate: [adminGuard] },
   { path: 'admin/orders', component: AdminOrdersComponent, canActivate: [adminGuard] },
   { path: '**', redirectTo: '' }
