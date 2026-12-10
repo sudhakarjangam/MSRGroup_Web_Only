@@ -1,13 +1,14 @@
 import { Component, OnInit, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { Product, ProductSizeVariant } from '../core/models';
+import { Product, ProductReviewsPage, ProductSizeVariant } from '../core/models';
 import { StoreService } from '../core/store.service';
 
 @Component({
   standalone: true,
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, FormsModule, RouterLink],
   styles: [`
     .details-layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr); gap:48px; align-items:start; }
     .gallery { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
@@ -25,6 +26,18 @@ import { StoreService } from '../core/store.service';
     .actions button { min-height:46px; }
     .feedback { margin-top:14px; }
     .back-link { display:inline-block; margin-bottom:22px; color:var(--wine); }
+    .reviews { margin:56px 0 24px; max-width:860px; }
+    .reviews h2 { font:500 30px 'Playfair Display',serif; }
+    .review-summary { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+    .review-summary strong { font-size:24px; }
+    .review-list { display:grid; gap:18px; }
+    .review { padding:18px 0; border-top:1px solid #e8e1d9; }
+    .review-stars { color:#9a6a18; letter-spacing:2px; }
+    .review-meta { color:var(--muted); font-size:13px; }
+    .review-form { display:grid; gap:12px; margin:28px 0; max-width:560px; }
+    .review-form label { display:grid; gap:7px; }
+    .review-form textarea { min-height:110px; resize:vertical; }
+    .review-form button, .view-more { justify-self:start; }
     @media(max-width:760px) {
       .details-layout { grid-template-columns:minmax(0,1fr); gap:24px; }
       .product-info { position:static; }
@@ -84,6 +97,61 @@ import { StoreService } from '../core/store.service';
             @if(message()) { <p class="feedback">{{message()}} <a routerLink="/cart">View cart</a></p> }
           </section>
         </div>
+        <section class="reviews" aria-labelledby="reviews-title">
+          <h2 id="reviews-title">Customer reviews</h2>
+          @if (reviewLoadError()) {
+            <p class="error">{{reviewLoadError()}}</p>
+          } @else if (reviewData(); as reviews) {
+            <div class="review-summary">
+              <strong>{{reviews.averageRating | number:'1.1-1'}} / 5</strong>
+              <span class="review-stars" role="img" [attr.aria-label]="reviews.averageRating + ' out of 5 stars'">{{stars(reviews.averageRating)}}</span>
+              <span class="muted">{{reviews.totalReviews}} {{reviews.totalReviews === 1 ? 'review' : 'reviews'}}</span>
+            </div>
+            @if (isAuthenticated && isCustomer && reviews.canReview) {
+              <form class="review-form" (ngSubmit)="saveReview()">
+                <h3>{{reviews.myReview ? 'Update your review' : 'Write a review'}}</h3>
+                <label>Rating
+                  <select [(ngModel)]="reviewRating" name="reviewRating" required>
+                    @for (rating of ratingOptions; track rating) {
+                      <option [ngValue]="rating">{{rating}} {{rating === 1 ? 'star' : 'stars'}}</option>
+                    }
+                  </select>
+                </label>
+                <label>Your review
+                  <textarea [(ngModel)]="reviewComment" name="reviewComment" maxlength="2000" required></textarea>
+                </label>
+                <button type="submit" [disabled]="reviewSaving">
+                  {{reviewSaving ? 'Saving…' : (reviews.myReview ? 'Update review' : 'Submit review')}}
+                </button>
+                @if (reviewMessage()) { <p class="feedback">{{reviewMessage()}}</p> }
+                @if (reviewSaveError()) { <p class="error feedback">{{reviewSaveError()}}</p> }
+              </form>
+            } @else if (!isAuthenticated) {
+              <p><a routerLink="/login">Sign in</a> to write a review after purchasing this product.</p>
+            } @else if (isCustomer && !reviews.canReview) {
+              <p class="muted">Reviews are available to customers after a successful purchase.</p>
+            }
+            <div class="review-list">
+              @for (review of reviews.items; track review.id) {
+                <article class="review">
+                  <div class="review-stars" role="img" [attr.aria-label]="review.rating + ' out of 5 stars'">{{stars(review.rating)}}</div>
+                  <p>{{review.comment}}</p>
+                  <div class="review-meta">{{review.customerName}} · {{review.createdUtc | date:'mediumDate'}}</div>
+                </article>
+              } @empty {
+                <p class="muted">No reviews yet.</p>
+              }
+            </div>
+            @if (reviews.hasMore) {
+              <button type="button" class="secondary view-more" (click)="viewMoreReviews()" [disabled]="loadingMoreReviews">
+                {{loadingMoreReviews ? 'Loading…' : 'View more'}}
+              </button>
+              @if (reviewMoreError()) { <p class="error feedback">{{reviewMoreError()}}</p> }
+            }
+          } @else if (reviewsLoading()) {
+            <p class="muted">Loading reviews…</p>
+          }
+        </section>
       }
     </div>
   `
@@ -95,6 +163,17 @@ export class ProductDetailsComponent implements OnInit {
   error = signal('');
   message = signal('');
   selectedVariantId = signal('');
+  reviewData = signal<ProductReviewsPage | null>(null);
+  reviewsLoading = signal(true);
+  loadingMoreReviews = false;
+  reviewLoadError = signal('');
+  reviewMoreError = signal('');
+  reviewSaveError = signal('');
+  reviewMessage = signal('');
+  reviewSaving = false;
+  reviewRating = 5;
+  reviewComment = '';
+  readonly ratingOptions = [5, 4, 3, 2, 1];
 
   constructor(
     private route: ActivatedRoute,
@@ -102,6 +181,9 @@ export class ProductDetailsComponent implements OnInit {
     private store: StoreService,
     private auth: AuthService
   ) {}
+
+  get isAuthenticated(): boolean { return this.auth.isAuthenticated; }
+  get isCustomer(): boolean { return this.auth.currentUser()?.role === 'Customer'; }
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
@@ -116,6 +198,7 @@ export class ProductDetailsComponent implements OnInit {
         const variant = product.sizeVariants?.find(size => size.stockQuantity > 0) ?? product.sizeVariants?.[0];
         this.selectedVariantId.set(variant?.id ?? '');
         this.loading.set(false);
+        this.loadReviews(product.id);
       },
       error: () => {
         this.error.set('Unable to load this product. It may no longer be available.');
@@ -148,6 +231,66 @@ export class ProductDetailsComponent implements OnInit {
     this.selectedVariantId.set(id);
     this.message.set('');
     this.error.set('');
+  }
+
+  stars(rating: number): string {
+    const rounded = Math.round(rating);
+    return `${'★'.repeat(rounded)}${'☆'.repeat(5 - rounded)}`;
+  }
+
+  viewMoreReviews() {
+    const productId = this.product()?.id;
+    if (!productId || this.loadingMoreReviews) return;
+    this.loadReviews(productId, false);
+  }
+
+  saveReview() {
+    const productId = this.product()?.id;
+    if (!productId || this.reviewSaving) return;
+    this.reviewSaving = true;
+    this.reviewSaveError.set('');
+    this.reviewMessage.set('');
+    this.store.saveProductReview(productId, { rating: this.reviewRating, comment: this.reviewComment }).subscribe({
+      next: () => {
+        this.reviewSaving = false;
+        this.reviewMessage.set('Your review has been saved.');
+        this.loadReviews(productId);
+      },
+      error: e => {
+        this.reviewSaving = false;
+        this.reviewSaveError.set(e.error?.message ?? 'Unable to save your review.');
+      }
+    });
+  }
+
+  private loadReviews(productId: string, reset = true) {
+    const page = reset ? 1 : (this.reviewData()?.page ?? 1) + 1;
+    if (reset) {
+      this.reviewsLoading.set(true);
+      this.reviewLoadError.set('');
+      this.reviewMoreError.set('');
+    } else {
+      this.loadingMoreReviews = true;
+      this.reviewMoreError.set('');
+    }
+    this.store.productReviews(productId, page).subscribe({
+      next: response => {
+        const items = reset ? response.items : [...(this.reviewData()?.items ?? []), ...response.items];
+        this.reviewData.set({ ...response, items });
+        if (reset) {
+          this.reviewRating = response.myReview?.rating ?? 5;
+          this.reviewComment = response.myReview?.comment ?? '';
+        }
+        this.reviewsLoading.set(false);
+        this.loadingMoreReviews = false;
+      },
+      error: () => {
+        this.reviewsLoading.set(false);
+        this.loadingMoreReviews = false;
+        if (reset) this.reviewLoadError.set('Unable to load customer reviews.');
+        else this.reviewMoreError.set('Unable to load additional reviews.');
+      }
+    });
   }
 
   addToCart(product: Product) {

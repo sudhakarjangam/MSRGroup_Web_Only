@@ -1,10 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { Category, Product } from './models';
+import { Product } from './models';
 
-export type SearchSuggestion =
-  | { kind: 'product'; id: string; label: string; detail: string }
-  | { kind: 'collection'; id: string; label: string; detail: string };
+export type SearchSuggestion = { kind: 'product'; id: string; label: string; detail: string };
 
 @Injectable({ providedIn: 'root' })
 export class HomeSearchService {
@@ -33,10 +31,7 @@ export class HomeSearchService {
   }
 
   static productSuggestion(product: Product): SearchSuggestion {
-    return { kind: 'product', id: product.id, label: product.name, detail: product.categoryName };
-  }
-
-  static collectionSuggestion(category: Category): SearchSuggestion {
-    return { kind: 'collection', id: category.id, label: category.name, detail: 'Collection' };
+    const keywords = [...new Set(product.sizeVariants.flatMap(variant => variant.keywords?.map(keyword => keyword.name) ?? []))].join(', ');
+    return { kind: 'product', id: product.id, label: product.name, detail: keywords || product.categoryName };
   }
 }

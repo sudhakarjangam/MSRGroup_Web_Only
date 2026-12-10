@@ -2,7 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CurrencyPipe } from '@angular/common';
 import { StoreService } from '../core/store.service';
-import { Category, Product } from '../core/models';
+import { Category, Keyword, Product } from '../core/models';
 
 @Component({ standalone: true, imports: [FormsModule, CurrencyPipe], template: `
 <div class="container">
@@ -20,6 +20,7 @@ import { Category, Product } from '../core/models';
     </fieldset>
     <fieldset class="full"><legend>Size options, pricing, and stock</legend>
       <p class="muted">Each size has its own inventory and can override the default cost or discount.</p>
+      @if(keywordsError){<p class="error" role="alert">{{keywordsError}}</p>}
       <div class="variant-list">
       @for(size of form.sizeVariants;track $index;let i=$index){<section class="variant-card">
         <div class="variant-fields">
@@ -30,6 +31,13 @@ import { Category, Product } from '../core/models';
           <label>Discount starts<input type="date" [name]="'sizeDiscountFrom' + i" [(ngModel)]="size.discountFrom" [required]="hasVariantDiscount(size)"></label>
           <label>Discount ends<input type="date" [name]="'sizeDiscountTo' + i" [(ngModel)]="size.discountTo" [required]="hasVariantDiscount(size)"></label>
         </div>
+        <fieldset class="variant-keywords"><legend>Search keywords for {{size.size || 'this size'}}</legend>
+          <div class="keyword-options">
+            @for(keyword of keywords();track keyword.id){
+              <label><input type="checkbox" [checked]="size.keywordIds.includes(keyword.id)" (change)="toggleKeyword(size,keyword.id,$event)">{{keyword.name}}</label>
+            } @empty { <p class="muted">Add keywords to the catalog above first.</p> }
+          </div>
+        </fieldset>
         <div class="variant-summary">
           <span>Effective cost: <strong>{{ variantBaseCost(size) | currency:'INR' }}</strong></span>
           <span>Final cost: <strong>{{ variantFinalCost(size) | currency:'INR' }}</strong></span>
@@ -67,6 +75,9 @@ import { Category, Product } from '../core/models';
   .image-row { display:flex; align-items:center; gap:12px; min-width:0; width:100%; }
   .image-row img { width:54px; height:54px; flex:0 0 54px; object-fit:cover; }
   .image-row span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .keyword-options { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:10px 0; }
+  .keyword-options label { display:flex; align-items:center; gap:8px; }
+  .keyword-options input { width:auto; }
   .admin-product-table { width:100%; min-width:0; table-layout:fixed; }
   .admin-product-table th, .admin-product-table td { white-space:normal; overflow-wrap:anywhere; }
   .admin-product-table .actions { flex-wrap:wrap; }
@@ -82,10 +93,12 @@ import { Category, Product } from '../core/models';
 export class AdminProductsComponent implements OnInit {
   products = signal<Product[]>([]);
   categories = signal<Category[]>([]);
+  keywords = signal<Keyword[]>([]);
   editing = false;
   busy = false;
   imageBusy = false;
   error = '';
+  keywordsError = '';
   newImageUrl = '';
   form: any = this.empty();
 
@@ -94,6 +107,7 @@ export class AdminProductsComponent implements OnInit {
   ngOnInit() {
     this.load();
     this.store.categories().subscribe(x => this.categories.set(x));
+    this.loadKeywords();
   }
 
   get totalStock(): number {
@@ -130,7 +144,7 @@ export class AdminProductsComponent implements OnInit {
     return {
       id: '', name: '', sku: '', description: '', price: 0, stockQuantity: 0, categoryId: '',
       imageUrl: '', imageUrls: [] as string[], isActive: true,
-      sizeVariants: [{ size: 'One size', stockQuantity: 0, price: null, discountPercentage: null, discountFrom: null, discountTo: null }],
+      sizeVariants: [{ size: 'One size', stockQuantity: 0, price: null, discountPercentage: null, discountFrom: null, discountTo: null, keywordIds: [] as string[] }],
       discountPercentage: null as number | null, discountFrom: null as string | null, discountTo: null as string | null
     };
   }
@@ -139,7 +153,7 @@ export class AdminProductsComponent implements OnInit {
   newProduct() { this.form = this.empty(); this.editing = true; this.error = ''; this.newImageUrl = ''; }
   edit(p: Product) {
     this.form = { ...p, imageUrls: [...(p.imageUrls ?? (p.imageUrl ? [p.imageUrl] : []))],
-      sizeVariants: p.sizeVariants.map(size => ({ ...size })) };
+      sizeVariants: p.sizeVariants.map(size => ({ ...size, keywordIds: (size.keywords ?? []).map(keyword => keyword.id) })) };
     this.editing = true;
     this.error = '';
     this.newImageUrl = '';
@@ -160,12 +174,13 @@ export class AdminProductsComponent implements OnInit {
       stockQuantity: this.totalStock,
       imageUrl: this.form.imageUrls[0] ?? null,
       imageUrls: this.form.imageUrls,
-      sizeVariants: this.form.sizeVariants.map((size: { id?: string; size: string; stockQuantity: number; price?: number | null; discountPercentage?: number | null; discountFrom?: string | null; discountTo?: string | null }) => ({
+      sizeVariants: this.form.sizeVariants.map((size: { id?: string; size: string; stockQuantity: number; price?: number | null; discountPercentage?: number | null; discountFrom?: string | null; discountTo?: string | null; keywordIds: string[] }) => ({
         id: size.id ?? null, size: size.size.trim(), stockQuantity: Number(size.stockQuantity),
         price: this.optionalNumber(size.price),
         discountPercentage: this.optionalNumber(size.discountPercentage),
         discountFrom: this.optionalNumber(size.discountPercentage) === null ? null : this.optionalDate(size.discountFrom),
-        discountTo: this.optionalNumber(size.discountPercentage) === null ? null : this.optionalDate(size.discountTo)
+        discountTo: this.optionalNumber(size.discountPercentage) === null ? null : this.optionalDate(size.discountTo),
+        keywordIds: size.keywordIds
       })),
       discountPercentage: discount,
       discountFrom: discount === null ? null : this.form.discountFrom,
@@ -188,6 +203,20 @@ export class AdminProductsComponent implements OnInit {
 
   private optionalDate(value: string | null | undefined): string | null {
     return value?.trim() || null;
+  }
+
+  private loadKeywords() {
+    this.store.keywords().subscribe({
+      next: keywords => { this.keywords.set(keywords); this.keywordsError = ''; },
+      error: e => { this.keywordsError = e.error?.message ?? 'Could not load saved keywords.'; }
+    });
+  }
+
+  toggleKeyword(size: { keywordIds: string[] }, id: string, event: Event) {
+    const selected = (event.target as HTMLInputElement).checked;
+    size.keywordIds = selected
+      ? [...new Set([...size.keywordIds, id])]
+      : size.keywordIds.filter(keywordId => keywordId !== id);
   }
 
   async onImagesSelected(event: Event) {
@@ -234,7 +263,7 @@ export class AdminProductsComponent implements OnInit {
     this.form.imageUrl = this.form.imageUrls[0] ?? '';
   }
 
-  addSize() { this.form.sizeVariants.push({ size: '', stockQuantity: 0, price: null, discountPercentage: null, discountFrom: null, discountTo: null }); }
+  addSize() { this.form.sizeVariants.push({ size: '', stockQuantity: 0, price: null, discountPercentage: null, discountFrom: null, discountTo: null, keywordIds: [] }); }
 
   removeSize(index: number) {
     if (this.form.sizeVariants.length > 1) this.form.sizeVariants.splice(index, 1);
