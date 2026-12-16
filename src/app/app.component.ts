@@ -104,6 +104,7 @@ import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, 
                     <a routerLink="/admin" (click)="closeAccountMenu()">Dashboard</a>
                     <a routerLink="/admin/products" (click)="closeAccountMenu()">Products</a>
                     <a routerLink="/admin/orders" (click)="closeAccountMenu()">Orders</a>
+                    <a routerLink="/admin/shiprocket" (click)="closeAccountMenu()">Shiprocket settings</a>
                   }
                   <button type="button" (click)="logout()">Sign out</button>
                 </nav>

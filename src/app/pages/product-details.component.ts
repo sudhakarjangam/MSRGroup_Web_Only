@@ -1,5 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
@@ -97,40 +98,17 @@ import { StoreService } from '../core/store.service';
             @if(message()) { <p class="feedback">{{message()}} <a routerLink="/cart">View cart</a></p> }
           </section>
         </div>
-        <section class="reviews" aria-labelledby="reviews-title">
+        <section id="reviews" class="reviews" aria-labelledby="reviews-title">
           <h2 id="reviews-title">Customer reviews</h2>
           @if (reviewLoadError()) {
             <p class="error">{{reviewLoadError()}}</p>
-          } @else if (reviewData(); as reviews) {
+          }
+          @if (reviewData(); as reviews) {
             <div class="review-summary">
               <strong>{{reviews.averageRating | number:'1.1-1'}} / 5</strong>
               <span class="review-stars" role="img" [attr.aria-label]="reviews.averageRating + ' out of 5 stars'">{{stars(reviews.averageRating)}}</span>
               <span class="muted">{{reviews.totalReviews}} {{reviews.totalReviews === 1 ? 'review' : 'reviews'}}</span>
             </div>
-            @if (isAuthenticated && isCustomer && reviews.canReview) {
-              <form class="review-form" (ngSubmit)="saveReview()">
-                <h3>{{reviews.myReview ? 'Update your review' : 'Write a review'}}</h3>
-                <label>Rating
-                  <select [(ngModel)]="reviewRating" name="reviewRating" required>
-                    @for (rating of ratingOptions; track rating) {
-                      <option [ngValue]="rating">{{rating}} {{rating === 1 ? 'star' : 'stars'}}</option>
-                    }
-                  </select>
-                </label>
-                <label>Your review
-                  <textarea [(ngModel)]="reviewComment" name="reviewComment" maxlength="2000" required></textarea>
-                </label>
-                <button type="submit" [disabled]="reviewSaving">
-                  {{reviewSaving ? 'Saving…' : (reviews.myReview ? 'Update review' : 'Submit review')}}
-                </button>
-                @if (reviewMessage()) { <p class="feedback">{{reviewMessage()}}</p> }
-                @if (reviewSaveError()) { <p class="error feedback">{{reviewSaveError()}}</p> }
-              </form>
-            } @else if (!isAuthenticated) {
-              <p><a routerLink="/login">Sign in</a> to write a review after purchasing this product.</p>
-            } @else if (isCustomer && !reviews.canReview) {
-              <p class="muted">Reviews are available to customers after a successful purchase.</p>
-            }
             <div class="review-list">
               @for (review of reviews.items; track review.id) {
                 <article class="review">
@@ -150,6 +128,30 @@ import { StoreService } from '../core/store.service';
             }
           } @else if (reviewsLoading()) {
             <p class="muted">Loading reviews…</p>
+          }
+          @if (isAuthenticated && (feedbackRequested || reviewData()?.canReview)) {
+            <form class="review-form" (ngSubmit)="saveReview()">
+              <h3>{{reviewData()?.myReview ? 'Update your review' : 'Write a review'}}</h3>
+              <label>Rating
+                <select [(ngModel)]="reviewRating" name="reviewRating" [disabled]="reviewsLoading() || reviewSaving" required>
+                  @for (rating of ratingOptions; track rating) {
+                    <option [ngValue]="rating">{{rating}} {{rating === 1 ? 'star' : 'stars'}}</option>
+                  }
+                </select>
+              </label>
+              <label>Your review
+                <textarea [(ngModel)]="reviewComment" name="reviewComment" maxlength="2000" [disabled]="reviewsLoading() || reviewSaving" required></textarea>
+              </label>
+              <button type="submit" [disabled]="reviewsLoading() || reviewSaving">
+                {{reviewSaving ? 'Saving…' : (reviewData()?.myReview ? 'Update review' : 'Submit review')}}
+              </button>
+              @if (reviewMessage()) { <p class="feedback">{{reviewMessage()}}</p> }
+              @if (reviewSaveError()) { <p class="error feedback">{{reviewSaveError()}}</p> }
+            </form>
+          } @else if (!isAuthenticated) {
+            <p><a routerLink="/login">Sign in</a> to write a review after this product is delivered.</p>
+          } @else if (isCustomer && !reviewData()?.canReview && !reviewLoadError()) {
+            <p class="muted">Reviews are available after this product is delivered.</p>
           }
         </section>
       }
@@ -173,6 +175,7 @@ export class ProductDetailsComponent implements OnInit {
   reviewSaving = false;
   reviewRating = 5;
   reviewComment = '';
+  feedbackRequested = false;
   readonly ratingOptions = [5, 4, 3, 2, 1];
 
   constructor(
@@ -186,6 +189,7 @@ export class ProductDetailsComponent implements OnInit {
   get isCustomer(): boolean { return this.auth.currentUser()?.role === 'Customer'; }
 
   ngOnInit() {
+    this.feedbackRequested = this.route.snapshot.queryParamMap.get('feedback') === 'true';
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
       this.error.set('Product not found.');
@@ -198,7 +202,10 @@ export class ProductDetailsComponent implements OnInit {
         const variant = product.sizeVariants?.find(size => size.stockQuantity > 0) ?? product.sizeVariants?.[0];
         this.selectedVariantId.set(variant?.id ?? '');
         this.loading.set(false);
-        this.loadReviews(product.id);
+        this.loadReviewsAfterSessionRestore(product.id);
+        if (this.route.snapshot.queryParamMap.get('feedback') === 'true') {
+          setTimeout(() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 800);
+        }
       },
       error: () => {
         this.error.set('Unable to load this product. It may no longer be available.');
@@ -247,19 +254,49 @@ export class ProductDetailsComponent implements OnInit {
   saveReview() {
     const productId = this.product()?.id;
     if (!productId || this.reviewSaving) return;
+    const comment = this.reviewComment.trim();
+    if (!comment) {
+      this.reviewSaveError.set('Please enter feedback before submitting.');
+      return;
+    }
     this.reviewSaving = true;
     this.reviewSaveError.set('');
     this.reviewMessage.set('');
-    this.store.saveProductReview(productId, { rating: this.reviewRating, comment: this.reviewComment }).subscribe({
+    this.store.saveProductReview(productId, { rating: this.reviewRating, comment }).subscribe({
       next: () => {
         this.reviewSaving = false;
         this.reviewMessage.set('Your review has been saved.');
         this.loadReviews(productId);
       },
-      error: e => {
+      error: (e: HttpErrorResponse) => {
         this.reviewSaving = false;
-        this.reviewSaveError.set(e.error?.message ?? 'Unable to save your review.');
+        this.reviewSaveError.set(this.reviewSaveErrorMessage(e));
       }
+    });
+  }
+
+  private reviewSaveErrorMessage(error: HttpErrorResponse): string {
+    const responseMessage = typeof error.error === 'string'
+      ? error.error
+      : error.error?.message ?? (error.status < 500 ? error.error?.detail : null);
+    if (responseMessage) return responseMessage;
+    if (error.status === 0) return 'Could not reach the store. Check your connection and try again.';
+    if (error.status === 401) return 'Your session has expired. Sign in again, then retry your feedback.';
+    if (error.status === 403) return 'Please sign in with a customer account to submit feedback.';
+    if (error.status === 404) return 'This product is no longer available for feedback.';
+    if (error.status === 409) return 'Feedback is available after this item is delivered.';
+    return `Unable to save your review (server returned ${error.status}). Please try again.`;
+  }
+
+  private loadReviewsAfterSessionRestore(productId: string) {
+    if (this.isAuthenticated) {
+      this.loadReviews(productId);
+      return;
+    }
+
+    this.auth.refresh().subscribe({
+      next: () => this.loadReviews(productId),
+      error: () => this.loadReviews(productId)
     });
   }
 

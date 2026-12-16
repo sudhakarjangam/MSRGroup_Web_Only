@@ -10,6 +10,30 @@ export interface Category { id: string; name: string; slug: string; description?
 export interface CartItem { productId: string; sizeVariantId: string; size: string; name: string; imageUrl?: string | null; unitPrice: number; quantity: number; lineTotal: number; availableStock: number; }
 export interface Cart { items: CartItem[]; totalItems: number; subtotal: number; }
 export interface Dashboard { productCount: number; categoryCount: number; customerCount: number; activeCartCount: number; lowStockCount: number; }
+export interface ShiprocketSettings {
+  pickupLocation: string;
+  lengthCm: number;
+  breadthCm: number;
+  heightCm: number;
+  weightKg: number;
+  isSaved?: boolean;
+}
+export interface ShiprocketPickupLocation {
+  pickupLocation: string;
+  name?: string | null;
+  address?: string | null;
+  address2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+}
+export interface ShiprocketTestShipment {
+  orderNumber: string;
+  shipmentId?: string | null;
+  awb?: string | null;
+  courier?: string | null;
+  status: string;
+}
 
 export interface CheckoutAddress {
   customerName: string; customerEmail: string; customerPhone: string;
