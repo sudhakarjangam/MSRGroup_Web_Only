@@ -2,7 +2,7 @@ import { firstValueFrom } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
-import { Cart, Category, Dashboard, Keyword, Product, ProductReviewsPage, ProductReview, ProductSizeVariant, CheckoutAddress, Order, RazorpayCheckout } from './models';
+import { Cart, Category, Dashboard, Keyword, Product, ProductReviewsPage, ProductReview, ProductSizeVariant, CheckoutAddress, Order, RazorpayCheckout, ShiprocketPickupLocation, ShiprocketSettings, ShiprocketTestShipment } from './models';
 
 type ProductWrite = Omit<Partial<Product>, 'sizeVariants'> & {
   sizeVariants?: Array<Partial<ProductSizeVariant> & { keywordIds?: string[] }>;
@@ -45,6 +45,11 @@ export class StoreService {
   updateOrderStatus(id: string, status: string) { return this.http.put<Order>(`${this.api}/orders/${id}/status`, { status }); }
   markCodPaymentReceived(id: string) { return this.http.post<{message:string}>(`${this.api}/orders/${id}/cod-payment-received`, {}); }
   createShipment(id: string) { return this.http.post<{ shipmentId?: string; awb?: string; courier?: string; status: string }>(`${this.api}/orders/${id}/shiprocket`, {}); }
+  shiprocketSettings() { return this.http.get<ShiprocketSettings>(`${this.api}/admin/shiprocket-settings`); }
+  shiprocketPickupLocations() { return this.http.get<ShiprocketPickupLocation[]>(`${this.api}/admin/shiprocket-settings/pickup-locations`); }
+  testShiprocketConnection() { return this.http.post<{ message: string; pickupLocationCount: number }>(`${this.api}/admin/shiprocket-settings/connection-test`, {}); }
+  saveShiprocketSettings(settings: ShiprocketSettings) { return this.http.put<ShiprocketSettings>(`${this.api}/admin/shiprocket-settings`, settings); }
+  testShiprocketShipment(settings: ShiprocketSettings) { return this.http.post<ShiprocketTestShipment>(`${this.api}/admin/shiprocket-settings/test-shipment`, settings); }
   invoice(id: string) { return this.http.get(`${this.api}/orders/${id}/invoice`, { responseType: 'blob' }); }
 
   async uploadProductImage(file: File): Promise<string> {

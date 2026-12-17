@@ -13,6 +13,7 @@ import { AdminCategoriesComponent } from './pages/admin-categories.component';
 import { CheckoutComponent } from './pages/checkout.component';
 import { OrdersComponent } from './pages/orders.component';
 import { AdminOrdersComponent } from './pages/admin-orders.component';
+import { ShiprocketSettingsComponent } from './pages/shiprocket-settings.component';
 import { ProductDetailsComponent } from './pages/product-details.component';
 import { SearchResultsComponent } from './pages/search-results.component';
 import { ContactComponent } from './pages/contact.component';
@@ -40,5 +41,6 @@ export const routes: Routes = [
   { path: 'admin/keywords', component: AdminKeywordsComponent, canActivate: [adminGuard] },
   { path: 'admin/categories', component: AdminCategoriesComponent, canActivate: [adminGuard] },
   { path: 'admin/orders', component: AdminOrdersComponent, canActivate: [adminGuard] },
+  { path: 'admin/shiprocket', component: ShiprocketSettingsComponent, canActivate: [adminGuard] },
   { path: '**', redirectTo: '' }
 ];
