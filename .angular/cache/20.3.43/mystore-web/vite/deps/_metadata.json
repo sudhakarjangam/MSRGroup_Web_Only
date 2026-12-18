@@ -1,55 +1,55 @@
 {
-  "hash": "2ed563f2",
-  "configHash": "2764a5f5",
+  "hash": "8e701ad0",
+  "configHash": "133949fe",
   "lockfileHash": "531516d9",
-  "browserHash": "e445d0e9",
+  "browserHash": "f924320e",
   "optimized": {
     "@angular/common": {
       "src": "../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
       "file": "@angular_common.js",
-      "fileHash": "37cd76a7",
+      "fileHash": "6c2e2585",
       "needsInterop": false
     },
     "@angular/common/http": {
       "src": "../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
       "file": "@angular_common_http.js",
-      "fileHash": "0a1f102b",
+      "fileHash": "57d101c6",
       "needsInterop": false
     },
     "@angular/core": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "0d38afde",
+      "fileHash": "383c4e3d",
       "needsInterop": false
     },
     "@angular/forms": {
       "src": "../../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
       "file": "@angular_forms.js",
-      "fileHash": "c9d2cc07",
+      "fileHash": "10eb9c61",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "72dff7e0",
+      "fileHash": "f6a56a42",
       "needsInterop": false
     },
     "@angular/router": {
       "src": "../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
       "file": "@angular_router.js",
-      "fileHash": "9782c305",
+      "fileHash": "6c7b9aba",
       "needsInterop": false
     },
     "rxjs": {
       "src": "../../../../../../node_modules/rxjs/dist/esm5/index.js",
       "file": "rxjs.js",
-      "fileHash": "a17f0410",
+      "fileHash": "2bfb3ad2",
       "needsInterop": false
     },
     "zone.js": {
       "src": "../../../../../../node_modules/zone.js/fesm2015/zone.js",
       "file": "zone__js.js",
-      "fileHash": "cb5b79be",
+      "fileHash": "cc0cb637",
       "needsInterop": true
     }
   },
